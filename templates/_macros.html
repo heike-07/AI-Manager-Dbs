@@ -1,0 +1,190 @@
+{# ============================================================
+   共享 UI 宏：图标、单元格、表格结构、分页
+   仅服务前端渲染，不涉及后端逻辑。
+   ============================================================ #}
+
+{% macro icon(name, size=16) -%}
+<svg class="icon" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none"
+     stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+     aria-hidden="true" focusable="false">
+{%- if name == 'search' -%}
+  <circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.2-4.2"/>
+{%- elif name == 'copy' -%}
+  <rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+{%- elif name == 'external' -%}
+  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/>
+{%- elif name == 'plus' -%}
+  <path d="M12 5v14M5 12h14"/>
+{%- elif name == 'database' -%}
+  <ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>
+{%- elif name == 'grid' -%}
+  <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
+{%- elif name == 'translate' -%}
+  <path d="M4 5h10M9 3v2c0 4-2.5 7-6 8.5"/><path d="M5 10c1.8 3 4.8 5 8 5.5"/><path d="m13 21 4-10 4 10"/><path d="M14.5 17h5"/>
+{%- elif name == 'arrow-right' -%}
+  <path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>
+{%- elif name == 'left' -%}
+  <path d="M19 12H5"/><path d="m11 18-6-6 6-6"/>
+{%- elif name == 'x' -%}
+  <path d="M18 6 6 18M6 6l12 12"/>
+{%- elif name == 'refresh' -%}
+  <path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/>
+{%- elif name == 'filter' -%}
+  <path d="M3 5h18l-7 8v6l-4 2v-8Z"/>
+{%- elif name == 'layers' -%}
+  <path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/>
+{%- elif name == 'sparkles' -%}
+  <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2"/>
+{%- elif name == 'check' -%}
+  <path d="m20 6-11 11-5-5"/>
+{%- endif -%}
+</svg>
+{%- endmacro %}
+
+{# 中间省略的长文本，保证域名/文件名两端都可见 #}
+{% macro short_text(value, head=26, tail=24) -%}
+{%- set text = (value|string)|trim -%}
+{%- if text|length > (head + tail + 1) -%}{{ text[:head] }}…{{ text[-tail:] }}{%- else -%}{{ text }}{%- endif -%}
+{%- endmacro %}
+
+{% macro badge(value, tone='neutral') -%}
+{%- set text = (value|string)|trim if value else '' -%}
+{%- if text and text != 'None' -%}<span class="badge badge--{{ tone }}">{{ text }}</span>{%- else -%}<span class="muted">—</span>{%- endif -%}
+{%- endmacro %}
+
+{% macro path_cell(value) -%}
+{%- set text = (value|string)|trim if value else '' -%}
+{%- if text and text != 'None' -%}
+<div class="cell-path">
+  <code title="{{ text }}">{{ short_text(text, 24, 20) }}</code>
+  <button type="button" class="icon-btn" data-copy="{{ text }}" title="复制路径" aria-label="复制路径">{{ icon('copy', 13) }}</button>
+</div>
+{%- else -%}<span class="muted">—</span>{%- endif -%}
+{%- endmacro %}
+
+{% macro url_cell(value) -%}
+{%- set text = (value|string)|trim if value else '' -%}
+{%- if text and text != 'None' -%}
+{%- set display = text|replace('https://', '')|replace('http://', '') -%}
+<div class="cell-url">
+  <a class="url-link" href="{{ text }}" target="_blank" rel="noopener noreferrer" title="{{ text }}">{{ short_text(display, 22, 18) }}</a>
+  <button type="button" class="icon-btn" data-copy="{{ text }}" title="复制下载地址" aria-label="复制下载地址">{{ icon('copy', 13) }}</button>
+</div>
+{%- else -%}<span class="muted">—</span>{%- endif -%}
+{%- endmacro %}
+
+{% macro text_cell(value, clamp=false) -%}
+{%- set text = (value|string)|trim if value else '' -%}
+{%- if text and text != 'None' -%}
+  {%- if clamp -%}
+    <div class="cell-text is-clamped" data-clamp title="{{ text }}">{{ text }}</div>
+    <button type="button" class="text-toggle" hidden>展开</button>
+  {%- else -%}
+    <div class="cell-text" title="{{ text }}">{{ text }}</div>
+  {%- endif -%}
+{%- else -%}<span class="muted">—</span>{%- endif -%}
+{%- endmacro %}
+
+{# ---------- 模型表 ---------- #}
+{% macro model_thead() -%}
+<thead>
+  <tr>
+    <th scope="col" data-sort="num">ID</th>
+    <th scope="col" data-sort="text">模型名称</th>
+    <th scope="col" data-sort="text">模型类型</th>
+    <th scope="col" data-sort="text">模型部署位置</th>
+    <th scope="col" data-sort="text">模型所属</th>
+    <th scope="col" data-sort="text">模型下载地址</th>
+    <th scope="col" data-sort="text">模型描述</th>
+    <th scope="col" data-sort="text">模型备注</th>
+  </tr>
+</thead>
+{%- endmacro %}
+
+{% macro model_row(m) -%}
+<tr>
+  <td data-label="ID"><span class="row-id">#{{ m[0] }}</span></td>
+  <td data-label="模型名称"><div class="cell-name">{{ m[1] }}</div></td>
+  <td data-label="模型类型">{{ badge(m[2], 'type') }}</td>
+  <td data-label="模型部署位置">{{ path_cell(m[3]) }}</td>
+  <td data-label="模型所属">{{ badge(m[4], 'owner') }}</td>
+  <td data-label="模型下载地址">{{ url_cell(m[5]) }}</td>
+  <td data-label="模型描述">{{ text_cell(m[6], true) }}</td>
+  <td data-label="模型备注">{{ text_cell(m[7], true) }}</td>
+</tr>
+{%- endmacro %}
+
+{# ---------- 插件表 ---------- #}
+{% macro plugin_thead() -%}
+<thead>
+  <tr>
+    <th scope="col" data-sort="num">ID</th>
+    <th scope="col" data-sort="text">插件名称</th>
+    <th scope="col" data-sort="text">插件部署位置</th>
+    <th scope="col" data-sort="text">插件下载地址</th>
+    <th scope="col" data-sort="text">插件所属</th>
+    <th scope="col" data-sort="date">安装时间</th>
+    <th scope="col" data-sort="date">更新时间</th>
+    <th scope="col" data-sort="text">插件备注</th>
+  </tr>
+</thead>
+{%- endmacro %}
+
+{% macro plugin_row(p) -%}
+<tr>
+  <td data-label="ID"><span class="row-id">#{{ p[0] }}</span></td>
+  <td data-label="插件名称"><div class="cell-name">{{ p[1] }}</div></td>
+  <td data-label="插件部署位置">{{ path_cell(p[2]) }}</td>
+  <td data-label="插件下载地址">{{ url_cell(p[3]) }}</td>
+  <td data-label="插件所属">{{ badge(p[4], 'owner') }}</td>
+  <td data-label="安装时间"><span class="cell-date">{{ p[6] if p[6] else '—' }}</span></td>
+  <td data-label="更新时间"><span class="cell-date">{{ p[7] if p[7] else '—' }}</span></td>
+  <td data-label="插件备注">{{ text_cell(p[5], true) }}</td>
+</tr>
+{%- endmacro %}
+
+{# ---------- 分页 ---------- #}
+{% macro pager(route_name, page, total_pages) -%}
+{% if total_pages and total_pages > 1 %}
+<nav class="pagination" aria-label="分页导航" data-pagination>
+  {% if page > 1 %}
+    <a class="page-btn" href="{{ url_for(route_name, page=page-1) }}" rel="prev">上一页</a>
+  {% else %}
+    <span class="page-btn is-disabled" aria-disabled="true">上一页</span>
+  {% endif %}
+
+  {% set start = 1 if page <= 3 else page - 2 %}
+  {% set end = total_pages if (total_pages - page) < 2 else page + 2 %}
+
+  {% if start > 1 %}
+    <a class="page-btn" href="{{ url_for(route_name, page=1) }}">1</a>
+    {% if start > 2 %}<span class="page-gap" aria-hidden="true">…</span>{% endif %}
+  {% endif %}
+
+  {% for p in range(start, end + 1) %}
+    {% if p == page %}
+      <span class="page-btn is-active" aria-current="page">{{ p }}</span>
+    {% else %}
+      <a class="page-btn" href="{{ url_for(route_name, page=p) }}">{{ p }}</a>
+    {% endif %}
+  {% endfor %}
+
+  {% if end < total_pages %}
+    {% if end < total_pages - 1 %}<span class="page-gap" aria-hidden="true">…</span>{% endif %}
+    <a class="page-btn" href="{{ url_for(route_name, page=total_pages) }}">{{ total_pages }}</a>
+  {% endif %}
+
+  {% if page < total_pages %}
+    <a class="page-btn" href="{{ url_for(route_name, page=page+1) }}" rel="next">下一页</a>
+  {% else %}
+    <span class="page-btn is-disabled" aria-disabled="true">下一页</span>
+  {% endif %}
+
+  <form class="page-jump" method="get" action="{{ url_for(route_name) }}" data-page-jump data-total-pages="{{ total_pages }}">
+    <label for="pageJump">跳至</label>
+    <input id="pageJump" type="number" name="page" min="1" max="{{ total_pages }}" value="{{ page }}" inputmode="numeric" aria-label="跳转页码">
+    <span class="muted">/ {{ total_pages }} 页</span>
+  </form>
+</nav>
+{% endif %}
+{%- endmacro %}

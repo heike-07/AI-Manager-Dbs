@@ -1,333 +1,224 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AIGC 数据库管理工具 - Database Manager Tools</title>
-    <style>
-        /* 基础样式 */
-        body {
-            font-family: 'Arial', sans-serif;
-            background-color: #f7f9fc;
-            margin: 0;
-            padding: 0;
-            color: #333;
-        }
+{% extends 'base.html' %}
+{% import '_macros.html' as ui %}
+{% set active_page = 'index' %}
+{% set search_scope = 'model' %}
 
-        .container {
-            width: 80%;
-            max-width: 900px;
-            margin: 50px auto;
-            padding: 30px;
-            background-color: #fff;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-            border-radius: 8px;
-        }
+{% block title %}AIGC 资源管理工具 · 首页{% endblock %}
+{% block body_class %}page-home{% endblock %}
+{% block body_attrs %}{% if model_form.errors or plugin_form.errors %}data-open-modal="{{ 'model' if model_form.errors else 'plugin' }}"{% endif %}{% endblock %}
 
-        h1 {
-            text-align: center;
-            color: #02059b;
-            font-size: 24px;
-            margin-bottom: 10px;
-        }
+{% block content %}
+<section class="hero">
+    <div class="hero__halo" aria-hidden="true"></div>
+    <div class="hero__layout">
+        <div class="hero__main">
+            <p class="eyebrow">ComfyUI 资源台账</p>
+            <h1>模型与插件，一处检索</h1>
+            <p class="hero__sub">
+                按名称搜索全库，或进入模型库 / 插件库后在本机按任意字段筛选、排序、复制路径与下载链接。
+            </p>
 
-        h4 {
-            text-align: center;
-            color: #c1c1ca;
-            font-size: 15px;
-            margin-bottom: 5px;
-            margin-top: 5px;
-        }
-
-        .form-section {
-            margin-bottom: 40px;
-        }
-
-        .form-title {
-            background-color: #4CAF50;
-            color: white;
-            padding: 12px;
-            font-size: 18px;
-            font-weight: bold;
-            border-radius: 6px;
-            margin-bottom: 20px;
-        }
-
-        label {
-            display: block;
-            font-size: 14px;
-            font-weight: bold;
-            margin-bottom: 5px;
-            color: #555;
-        }
-
-        input, textarea {
-            width: 100%;
-            padding: 12px;
-            font-size: 14px;
-            border-radius: 6px;
-            border: 1px solid #ddd;
-            margin-bottom: 15px;
-            box-sizing: border-box;
-        }
-
-        textarea {
-            resize: vertical;
-            height: 80px;
-        }
-
-        button {
-            background-color: #4CAF50;
-            color: white;
-            padding: 12px 24px;
-            font-size: 16px;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            transition: background-color 0.3s ease;
-        }
-
-        button:hover {
-            background-color: #45a049;
-        }
-
-        .button2 {
-            background-color: #007bff;
-            color: white;
-            padding: 12px 24px;
-            font-size: 16px;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            transition: background-color 0.3s ease;
-        }
-
-        .button2:hover {
-            background-color: #0069da;
-        }
-
-        .button-container {
-            display: flex;
-            justify-content: space-between;
-            gap: 20px;
-            margin-top: 20px;
-        }
-
-        .button-container button {
-            width: 48%;
-        }
-
-        /* 消息提示 */
-        .flash-message {
-            font-weight: bold;
-            font-size: 16px;
-            margin-bottom: 20px;
-        }
-
-        .flash-message.success {
-            color: green;
-        }
-
-        .flash-message.error {
-            color: red;
-        }
-
-        /* 模态框样式 */
-        .modal {
-            display: none; /* 初始时隐藏 */
-            position: fixed;
-            z-index: 1;
-            left: 0;
-            top: 0;
-            width: 100%;
-            height: 100%;
-            overflow: auto;
-            background-color: rgba(0, 0, 0, 0.4);
-        }
-
-        .modal-content {
-            background-color: #fefefe;
-            margin: 5% auto;
-            padding: 20px;
-            border: 1px solid #888;
-            width: 80%;
-            max-width: 500px;
-            border-radius: 8px;
-        }
-
-        .close {
-            color: #aaa;
-            float: right;
-            font-size: 28px;
-            font-weight: bold;
-        }
-
-        .close:hover,
-        .close:focus {
-            color: black;
-            text-decoration: none;
-            cursor: pointer;
-        }
-    </style>
-</head>
-<body>
-
-    <div class="container">
-        <h1>AIGC 数据库管理工具 - Database Manager Tools</h1>
-        
-        <!-- 显示 flash 消息 -->
-        {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-            <div>
-            {% for category, message in messages %}
-                <div class="flash-message {% if category == 'success' %}success{% else %}error{% endif %}">
-                    {{ message }}
+            <form class="hero-search" method="post" action="{{ url_for('search1') }}"
+                  data-search-scope-form
+                  data-model-action="{{ url_for('search1') }}"
+                  data-plugin-action="{{ url_for('search2') }}"
+                  role="search">
+                <input type="hidden" name="scope" value="model" data-scope-input>
+                <div class="hero-search__tabs" role="tablist" aria-label="搜索范围">
+                    <button type="button" class="scope-tab is-active" data-set-scope="model" role="tab" aria-selected="true">模型</button>
+                    <button type="button" class="scope-tab" data-set-scope="plugin" role="tab" aria-selected="false">插件</button>
                 </div>
-            {% endfor %}
-            </div>
-        {% endif %}
-        {% endwith %}
-
-        <!-- 按钮横排 -->
-       <div class="button-container">
-            <button id="openModelModalBtn">添加模型</button>
-            <button id="openPluginModalBtn">添加插件</button>
-        </div>
-        <div class="button-container">
-            <button onclick="window.location.href='{{ url_for('models') }}';" class="button2">查看模型</button>
-            <button onclick="window.location.href='{{ url_for('plugins') }}';"class="button2">查看插件</button>
-        </div>
-        <div class="button-container">
-            <button onclick="window.location.href='{{ url_for('search1') }}'">模型搜索</button>
-            <button onclick="window.location.href='{{ url_for('search2') }}'">插件搜索</button>
-        </div> 
-        <div class="button-container">
-            <button onclick="window.location.href='{{ url_for('translate') }}';"class="button2">AI翻译和扩写</button>
+                <div class="hero-search__field">
+                    <span class="hero-search__icon">{{ ui.icon('search', 20) }}</span>
+                    <label class="sr-only" for="heroQuery">搜索关键词</label>
+                    <input id="heroQuery" type="search" name="query" placeholder="例如：sd3、controlnet、clip…" autocomplete="off" required>
+                    <button class="btn btn--primary" type="submit">搜索</button>
+                </div>
+                <p class="hero-search__hint">按名称模糊匹配 · 按 <kbd>/</kbd> 快速聚焦搜索框</p>
+            </form>
         </div>
 
-        <!-- 模型弹出框 -->
-        <div id="modelModal" class="modal">
-            <div class="modal-content">
-                <span class="close" id="closeModelModalBtn">&times;</span>
-                <h2>填写模型信息</h2>
-                <form method="POST" id="modelForm">
-                    {{ model_form.hidden_tag() }}
-                    <div>
-                        <label for="model_name">模型名称</label>
-                        {{ model_form.name() }}
-                    </div>
-                    <div>
-                        <label for="model_type">模型类型</label>
-                        <input type="text" name="model_type" required placeholder="输入模型类型" />
-                    </div>
-                    <div>
-                        <label for="model_location">模型部署位置</label>
-                        <input type="text" name="model_location" required placeholder="输入模型部署位置" />
-                    </div>
-                    <div>
-                        <label for="model_owner">模型所属</label>
-                        <input type="text" name="model_owner" required placeholder="输入模型所属" />
-                    </div>
-                    <div>
-                        <label for="model_download">模型下载地址</label>
-                        <input type="url" name="model_download" required placeholder="输入模型下载地址" />
-                    </div>
-                    <div>
-                        <label for="model_description">模型描述</label>
-                        <textarea name="model_description" required placeholder="输入模型描述"></textarea>
-                    </div>
-                    <div>
-                        <label for="model_remark">模型备注</label>
-                        <textarea name="model_remark" placeholder="输入模型备注"></textarea>
-                    </div>
-                    <div class="button-container">
-                        <button type="submit">提交</button>
-                        <button type="button" id="closeModelModalBtn2">关闭</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-
-        <!-- 插件弹出框 -->
-        <div id="pluginModal" class="modal">
-            <div class="modal-content">
-                <span class="close" id="closePluginModalBtn">&times;</span>
-                <h2>填写插件信息</h2>
-                <form method="POST" id="pluginForm">
-                    {{ plugin_form.hidden_tag() }}
-                    <div>
-                        <label for="plugin_name">插件名称</label>
-                        {{ plugin_form.name() }}
-                    </div>
-                    <div>
-                        <label for="plugin_location">插件部署位置</label>
-                        <input type="text" name="plugin_location" required placeholder="输入插件部署位置" />
-                    </div>
-                    <div>
-                        <label for="plugin_download">插件下载地址</label>
-                        <input type="url" name="plugin_download" required placeholder="输入插件下载地址" />
-                    </div>
-                    <div>
-                        <label for="plugin_owner">插件所属</label>
-                        <input type="text" name="plugin_owner" required placeholder="输入插件所属" />
-                    </div>
-                    <div>
-                        <label for="plugin_remark">插件备注</label>
-                        <textarea name="plugin_remark" placeholder="输入插件备注"></textarea>
-                    </div>
-                    <div>
-                        <label for="install_date">安装时间</label>
-                        <input type="date" name="install_date" required />
-                    </div>
-                    <div class="button-container">
-                        <button type="submit">提交</button>
-                        <button type="button" id="closePluginModalBtn2">关闭</button>
-                    </div>
-                </form>
-            </div>
-        </div> 
+        <aside class="hero__tips" aria-label="查询技巧">
+            <p class="hero__tips-title">查询技巧</p>
+            <ul>
+                <li>按 <kbd>/</kbd> 聚焦筛选，<kbd>Esc</kbd> 一键清空</li>
+                <li>点击表头排序，再点一次反向</li>
+                <li>「全库检索」把全部分页加载到本机再筛选</li>
+                <li>点复制图标直接拿路径 / 下载链接</li>
+            </ul>
+        </aside>
     </div>
-    <h4>Author:@heike07</h4>
+</section>
 
-    <script>
-        // 打开模型模态框
-        document.getElementById('openModelModalBtn').onclick = function() {
-            document.getElementById('modelModal').style.display = 'block';
-        };
+<section class="action-grid" aria-label="快捷入口">
+    <button type="button" class="action-card action-card--add" data-modal-open="modelModal">
+        <span class="action-card__icon">{{ ui.icon('plus', 20) }}</span>
+        <span class="action-card__body">
+            <strong>添加模型</strong>
+            <small>录入名称、类型、部署位置与来源</small>
+        </span>
+        <span class="action-card__arrow" aria-hidden="true">{{ ui.icon('arrow-right', 16) }}</span>
+    </button>
 
-        // 打开插件模态框
-        document.getElementById('openPluginModalBtn').onclick = function() {
-            document.getElementById('pluginModal').style.display = 'block';
-        };
+    <button type="button" class="action-card action-card--add" data-modal-open="pluginModal">
+        <span class="action-card__icon">{{ ui.icon('plus', 20) }}</span>
+        <span class="action-card__body">
+            <strong>添加插件</strong>
+            <small>记录插件位置、下载地址与安装时间</small>
+        </span>
+        <span class="action-card__arrow" aria-hidden="true">{{ ui.icon('arrow-right', 16) }}</span>
+    </button>
 
-        // 关闭模型模态框
-        document.getElementById('closeModelModalBtn').onclick = function() {
-            document.getElementById('modelModal').style.display = 'none';
-        };
+    <a class="action-card" href="{{ url_for('models') }}">
+        <span class="action-card__icon">{{ ui.icon('database', 20) }}</span>
+        <span class="action-card__body">
+            <strong>模型库</strong>
+            <small>分页浏览 · 表头排序 · 全库检索</small>
+        </span>
+        <span class="action-card__arrow" aria-hidden="true">{{ ui.icon('arrow-right', 16) }}</span>
+    </a>
 
-        // 关闭插件模态框
-        document.getElementById('closePluginModalBtn').onclick = function() {
-            document.getElementById('pluginModal').style.display = 'none';
-        };
+    <a class="action-card" href="{{ url_for('plugins') }}">
+        <span class="action-card__icon">{{ ui.icon('layers', 20) }}</span>
+        <span class="action-card__body">
+            <strong>插件库</strong>
+            <small>按安装时间排序 · 备注可折叠展开</small>
+        </span>
+        <span class="action-card__arrow" aria-hidden="true">{{ ui.icon('arrow-right', 16) }}</span>
+    </a>
 
-        // 点击关闭按钮也隐藏模态框
-        document.getElementById('closeModelModalBtn2').onclick = function() {
-            document.getElementById('modelModal').style.display = 'none';
-        };
+    <a class="action-card" href="{{ url_for('search1') }}">
+        <span class="action-card__icon">{{ ui.icon('search', 20) }}</span>
+        <span class="action-card__body">
+            <strong>模型搜索</strong>
+            <small>全库按名称匹配，结果关键词高亮</small>
+        </span>
+        <span class="action-card__arrow" aria-hidden="true">{{ ui.icon('arrow-right', 16) }}</span>
+    </a>
 
-        document.getElementById('closePluginModalBtn2').onclick = function() {
-            document.getElementById('pluginModal').style.display = 'none';
-        };
+    <a class="action-card" href="{{ url_for('search2') }}">
+        <span class="action-card__icon">{{ ui.icon('search', 20) }}</span>
+        <span class="action-card__body">
+            <strong>插件搜索</strong>
+            <small>在全部插件中按名称查找</small>
+        </span>
+        <span class="action-card__arrow" aria-hidden="true">{{ ui.icon('arrow-right', 16) }}</span>
+    </a>
+</section>
 
-        // 点击页面其他地方时关闭模态框
-        window.onclick = function(event) {
-            if (event.target == document.getElementById('modelModal')) {
-                document.getElementById('modelModal').style.display = 'none';
-            }
-            if (event.target == document.getElementById('pluginModal')) {
-                document.getElementById('pluginModal').style.display = 'none';
-            }
-        };
-    </script>
-</body>
-</html>
+<a class="feature-strip" href="{{ url_for('translate') }}">
+    <span class="feature-strip__icon">{{ ui.icon('translate', 20) }}</span>
+    <span class="feature-strip__body">
+        <strong>AI 翻译与扩写</strong>
+        <small>把中文描述翻译成英文提示词，或对已有描述扩写润色</small>
+    </span>
+    <span class="action-card__arrow" aria-hidden="true">{{ ui.icon('arrow-right', 16) }}</span>
+</a>
+
+<p class="home-note">
+    {{ ui.icon('database', 14) }}
+    <span>新增记录会立即写入 PostgreSQL；当前版本不提供修改与删除。前端筛选、排序与「全库检索」均在浏览器本地完成。</span>
+</p>
+
+<!-- 模型弹窗 -->
+<div class="modal" id="modelModal" role="dialog" aria-modal="true" aria-labelledby="modelModalTitle">
+    <div class="modal__dialog">
+        <header class="modal__head">
+            <div>
+                <p class="eyebrow">新增记录</p>
+                <h2 id="modelModalTitle">添加模型</h2>
+            </div>
+            <button type="button" class="icon-btn modal__close" data-modal-close aria-label="关闭">{{ ui.icon('x', 18) }}</button>
+        </header>
+
+        <form method="post" id="modelForm" class="form" data-submit-once>
+            {{ model_form.hidden_tag() }}
+            <div class="form__grid">
+                <div class="form__row">
+                    <label for="model-name">模型名称 <span class="req">*</span></label>
+                    {{ model_form.name(id="model-name", placeholder="例如 sd3_medium.safetensors") }}
+                    {% if model_form.name.errors %}<p class="field-error">{{ model_form.name.errors[0] }}</p>{% endif %}
+                </div>
+                <div class="form__row">
+                    <label for="model-type">模型类型 <span class="req">*</span></label>
+                    <input id="model-type" type="text" name="model_type" required placeholder="checkpoints / lora / clip …">
+                </div>
+                <div class="form__row form__row--full">
+                    <label for="model-location">模型部署位置 <span class="req">*</span></label>
+                    <input id="model-location" type="text" name="model_location" required placeholder="D:\ComfyUI\models\checkpoints">
+                </div>
+                <div class="form__row">
+                    <label for="model-owner">模型所属 <span class="req">*</span></label>
+                    <input id="model-owner" type="text" name="model_owner" required placeholder="SD3 / SVD / Flux …">
+                </div>
+                <div class="form__row">
+                    <label for="model-download">模型下载地址 <span class="req">*</span></label>
+                    <input id="model-download" type="url" name="model_download" required placeholder="https://…">
+                </div>
+                <div class="form__row form__row--full">
+                    <label for="model-description">模型描述 <span class="req">*</span></label>
+                    <textarea id="model-description" name="model_description" required placeholder="用途、参数、来源说明…"></textarea>
+                </div>
+                <div class="form__row form__row--full">
+                    <label for="model-remark">模型备注</label>
+                    <textarea id="model-remark" name="model_remark" placeholder="可选：版本、下载进度、替换关系…"></textarea>
+                </div>
+            </div>
+            <footer class="form__actions">
+                <button type="button" class="btn btn--ghost" data-modal-close>取消</button>
+                <button type="submit" class="btn btn--primary">保存模型</button>
+            </footer>
+        </form>
+    </div>
+</div>
+
+<!-- 插件弹窗 -->
+<div class="modal" id="pluginModal" role="dialog" aria-modal="true" aria-labelledby="pluginModalTitle">
+    <div class="modal__dialog">
+        <header class="modal__head">
+            <div>
+                <p class="eyebrow">新增记录</p>
+                <h2 id="pluginModalTitle">添加插件</h2>
+            </div>
+            <button type="button" class="icon-btn modal__close" data-modal-close aria-label="关闭">{{ ui.icon('x', 18) }}</button>
+        </header>
+
+        <form method="post" id="pluginForm" class="form" data-submit-once>
+            {{ plugin_form.hidden_tag() }}
+            <div class="form__grid">
+                <div class="form__row">
+                    <label for="plugin-name">插件名称 <span class="req">*</span></label>
+                    {{ plugin_form.name(id="plugin-name", placeholder="例如 ComfyUI-Manager") }}
+                    {% if plugin_form.name.errors %}<p class="field-error">{{ plugin_form.name.errors[0] }}</p>{% endif %}
+                </div>
+                <div class="form__row">
+                    <label for="plugin-owner">插件所属 <span class="req">*</span></label>
+                    <input id="plugin-owner" type="text" name="plugin_owner" required placeholder="作者 / 组织">
+                </div>
+                <div class="form__row form__row--full">
+                    <label for="plugin-location">插件部署位置 <span class="req">*</span></label>
+                    <input id="plugin-location" type="text" name="plugin_location" required placeholder="D:\ComfyUI\custom_nodes\…">
+                </div>
+                <div class="form__row form__row--full">
+                    <label for="plugin-download">插件下载地址 <span class="req">*</span></label>
+                    <input id="plugin-download" type="url" name="plugin_download" required placeholder="https://github.com/…">
+                </div>
+                <div class="form__row">
+                    <label for="install-date">安装时间 <span class="req">*</span></label>
+                    <input id="install-date" type="date" name="install_date" required>
+                    {% if plugin_form.install_date.errors %}<p class="field-error">{{ plugin_form.install_date.errors[0] }}</p>{% endif %}
+                </div>
+                <div class="form__row form__row--half-spacer" aria-hidden="true"></div>
+                <div class="form__row form__row--full">
+                    <label for="plugin-remark">插件备注</label>
+                    <textarea id="plugin-remark" name="plugin_remark" placeholder="可选：依赖版本、配置改动…"></textarea>
+                </div>
+            </div>
+            <footer class="form__actions">
+                <button type="button" class="btn btn--ghost" data-modal-close>取消</button>
+                <button type="submit" class="btn btn--primary">保存插件</button>
+            </footer>
+        </form>
+    </div>
+</div>
+{% endblock %}

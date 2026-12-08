@@ -1,0 +1,111 @@
+{% import '_macros.html' as ui %}
+
+<div class="page-head">
+    <div class="page-head__text">
+        <p class="eyebrow">检索 / {{ scope_label }}</p>
+        <h1>{{ scope_label }}搜索</h1>
+        <p class="page-sub">按名称在全部{{ scope_label }}中查找 · 服务器端模糊匹配</p>
+    </div>
+    <div class="page-head__actions">
+        <a class="btn btn--ghost" href="{{ url_for('models' if kind == 'model' else 'plugins') }}">{{ ui.icon('database') }} 浏览{{ scope_label }}库</a>
+        <a class="btn btn--primary" href="{{ url_for('index') }}">{{ ui.icon('left') }} 返回首页</a>
+    </div>
+</div>
+
+<section class="panel search-panel">
+    <form class="search-form" method="post" action="{{ form_action }}" data-search-form>
+        <div class="search-form__scope" role="tablist" aria-label="搜索范围">
+            <button type="button" class="scope-tab is-active" data-switch-scope="{{ form_action }}" aria-selected="true">{{ scope_label }}</button>
+            <button type="button" class="scope-tab" data-switch-scope="{{ switch_action }}" aria-selected="false">{{ switch_label }}</button>
+        </div>
+        <div class="search-form__field">
+            <span class="search-form__icon">{{ ui.icon('search', 18) }}</span>
+            <input type="search" name="query" value="{{ query }}" autocomplete="off" required autofocus
+                   placeholder="输入{{ scope_label }}名称关键词，例如 sd3 / controlnet / lora">
+            <button class="btn btn--primary" type="submit">搜索</button>
+        </div>
+        <p class="search-form__hint">支持模糊匹配，不区分大小写；结果页可再按任意字段二次筛选与排序。</p>
+    </form>
+</section>
+
+{% if query %}
+    {% if rows %}
+    <section class="panel js-table"
+             data-table-root
+             data-page-kind="{{ kind }}"
+             data-highlight="{{ query }}"
+             data-label="{{ scope_label }}"
+             aria-label="{{ scope_label }}搜索结果">
+        <div class="results-head">
+            <div>
+                <h2>“{{ query }}” 的搜索结果</h2>
+                <p class="page-sub">共 <strong>{{ rows|length }}</strong> 条匹配 · 名称模糊匹配</p>
+            </div>
+            <a class="link-btn" href="{{ url_for('models' if kind == 'model' else 'plugins') }}">在{{ scope_label }}库中浏览</a>
+        </div>
+
+        <div class="table-toolbar">
+            <div class="filter-field">
+                <span class="filter-field__icon">{{ ui.icon('search', 16) }}</span>
+                <input class="filter-input" type="search" data-filter autocomplete="off"
+                       placeholder="在结果中二次筛选：类型 / 所属 / 路径 / 备注…"
+                       aria-label="筛选搜索结果">
+                <button type="button" class="filter-clear" data-filter-clear hidden aria-label="清空筛选">{{ ui.icon('x', 14) }}</button>
+            </div>
+            <div class="toolbar-actions">
+                <button type="button" class="btn btn--ghost" data-reset>{{ ui.icon('refresh') }} 重置</button>
+            </div>
+            <div class="toolbar-meta">
+                <span class="count" data-count aria-live="polite">{{ rows|length }} 条</span>
+                <span class="hint">点击表头排序 · 按 <kbd>/</kbd> 聚焦筛选 · 关键词已高亮</span>
+            </div>
+        </div>
+
+        <div class="table-wrap">
+            <table class="data-table" data-sortable>
+                <colgroup>
+                    {% if kind == 'model' %}
+                    <col style="width: 5%"><col style="width: 16%"><col style="width: 10%"><col style="width: 22%">
+                    <col style="width: 8%"><col style="width: 16%"><col style="width: 12%"><col style="width: 11%">
+                    {% else %}
+                    <col style="width: 5%"><col style="width: 16%"><col style="width: 20%"><col style="width: 20%">
+                    <col style="width: 9%"><col style="width: 9%"><col style="width: 9%"><col style="width: 12%">
+                    {% endif %}
+                </colgroup>
+                {% if kind == 'model' %}{{ ui.model_thead() }}{% else %}{{ ui.plugin_thead() }}{% endif %}
+                <tbody data-rows data-highlight-scope>
+                    {% for row in rows %}
+                        {% if kind == 'model' %}{{ ui.model_row(row) }}{% else %}{{ ui.plugin_row(row) }}{% endif %}
+                    {% endfor %}
+                </tbody>
+            </table>
+            <div class="table-empty" data-empty hidden>
+                {{ ui.icon('search', 22) }}
+                <p class="table-empty__title">没有匹配的{{ scope_label }}</p>
+                <p class="table-empty__hint">试试更短的关键词，或清除筛选。</p>
+            </div>
+        </div>
+    </section>
+    {% else %}
+    <section class="panel search-empty">
+        {{ ui.icon('search', 26) }}
+        <h2>没有找到“{{ query }}”相关的{{ scope_label }}</h2>
+        <p>可以尝试：</p>
+        <ul>
+            <li>缩短关键词，或只输入名称中的一段（如 <code>sd3</code>、<code>clip</code>）。</li>
+            <li>换个写法：中文名与英文名可能不同。</li>
+            <li>到<a href="{{ url_for('models' if kind == 'model' else 'plugins') }}">{{ scope_label }}库</a>用「全库检索」按任意字段筛选。</li>
+        </ul>
+    </section>
+    {% endif %}
+{% else %}
+    <section class="panel search-empty">
+        {{ ui.icon('search', 26) }}
+        <h2>输入关键词开始搜索{{ scope_label }}</h2>
+        <p>搜索会匹配{{ scope_label }}名称中的任意片段。也可以：</p>
+        <ul>
+            <li>直接到<a href="{{ url_for('models' if kind == 'model' else 'plugins') }}">{{ scope_label }}库</a>浏览 20 条/页的完整列表。</li>
+            <li>在{{ scope_label }}库使用「全库检索」，按类型、所属、路径等任意字段筛选。</li>
+        </ul>
+    </section>
+{% endif %}

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light">
+    <meta name="description" content="AIGC 资源管理工具：ComfyUI 模型与插件的查询、检索与录入。">
+    <title>{% block title %}AIGC 资源管理工具{% endblock %}</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%234f46e5'/><text x='16' y='22' font-family='Arial' font-size='15' font-weight='bold' fill='white' text-anchor='middle'>AI</text></svg>">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="{% block body_class %}{% endblock %}" {% block body_attrs %}{% endblock %}>
+<a class="skip-link" href="#main">跳到主要内容</a>
+
+{% import '_macros.html' as ui %}
+
+<header class="appbar">
+    <div class="appbar__inner">
+        <a class="brand" href="{{ url_for('index') }}" aria-label="返回首页">
+            <span class="brand__mark" aria-hidden="true">AI</span>
+            <span class="brand__text">
+                <strong>AIGC 资源管理</strong>
+                <small>Model &amp; Plugin Manager</small>
+            </span>
+        </a>
+
+        <nav class="main-nav" aria-label="主导航">
+            <a href="{{ url_for('index') }}" {% if active_page|default('') == 'index' %}class="is-active" aria-current="page"{% endif %}>首页</a>
+            <a href="{{ url_for('models') }}" {% if active_page|default('') == 'models' %}class="is-active" aria-current="page"{% endif %}>模型库</a>
+            <a href="{{ url_for('plugins') }}" {% if active_page|default('') == 'plugins' %}class="is-active" aria-current="page"{% endif %}>插件库</a>
+            <a href="{{ url_for('search1') }}" {% if active_page|default('') == 'search' %}class="is-active" aria-current="page"{% endif %}>搜索</a>
+            <a href="{{ url_for('translate') }}" {% if active_page|default('') == 'translate' %}class="is-active" aria-current="page"{% endif %}>AI 翻译</a>
+        </nav>
+
+        <form class="quick-search" method="post" action="{{ url_for('search1') }}"
+              data-search-scope-form
+              data-model-action="{{ url_for('search1') }}"
+              data-plugin-action="{{ url_for('search2') }}"
+              role="search">
+            <label class="sr-only" for="quickScope">搜索范围</label>
+            <select id="quickScope" name="scope" class="quick-search__scope" data-scope-input>
+                <option value="model" {% if (search_scope|default('model')) == 'model' %}selected{% endif %}>模型</option>
+                <option value="plugin" {% if (search_scope|default('model')) == 'plugin' %}selected{% endif %}>插件</option>
+            </select>
+            <label class="sr-only" for="quickQuery">搜索关键词</label>
+            <input id="quickQuery" class="quick-search__input" type="search" name="query"
+                   value="{{ search_query|default('') }}" placeholder="搜索名称…" autocomplete="off">
+            <button class="quick-search__btn" type="submit" aria-label="搜索">{{ ui.icon('search', 17) }}</button>
+        </form>
+    </div>
+</header>
+
+<main id="main" class="page">
+    <div class="page__inner">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-stack" role="status">
+                    {% for category, message in messages %}
+                        <div class="flash flash--{{ 'success' if category == 'success' else 'error' }}">
+                            {{ ui.icon('check' if category == 'success' else 'x', 15) }}
+                            <span>{{ message }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </div>
+</main>
+
+<footer class="site-footer">
+    <span>AIGC 资源管理工具</span>
+    <span class="dot" aria-hidden="true">·</span>
+    <span>Author @heike07</span>
+</footer>
+
+<div class="toast-stack" data-toast-stack aria-live="polite" aria-atomic="false"></div>
+
+<script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
